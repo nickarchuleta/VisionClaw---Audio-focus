@@ -17,6 +17,7 @@
 		8FD96B8A2E6F0A9800F56AB1 /* PhotoPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FD96B742E6F0A9800F56AB1 /* PhotoPreviewView.swift */; };
 		8FD96B8D2E6F0A9800F56AB1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8FD96B772E6F0A9800F56AB1 /* Assets.xcassets */; };
 		AA10CAFE0000000000000001 /* LiveKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA10CAFE0000000000000002 /* LiveKit */; };
+		AA10CAFE0000000000000011 /* LiveKitWebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = AA10CAFE0000000000000012 /* LiveKitWebRTC */; };
 		8FD96B952E6F0F7D00F56AB1 /* MWDATCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8FD96B942E6F0F7D00F56AB1 /* MWDATCore */; };
 		8FD96B952E6F0F7D00F56AB2 /* MWDATCamera in Frameworks */ = {isa = PBXBuildFile; productRef = 8FD96B942E6F0F7D00F56AB2 /* MWDATCamera */; };
 		8FFD5FF52E8422580035E446 /* CircleButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FFD5FF22E8422580035E446 /* CircleButton.swift */; };
@@ -41,6 +42,15 @@
 		E6DA451F2E79A63100E3F688 /* MockDeviceKitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6DA451A2E79A63100E3F688 /* MockDeviceKitView.swift */; };
 		E6FD3BCE2EB4D53A00E7FE5D /* NonStreamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6FD3BCD2EB4D53A00E7FE5D /* NonStreamView.swift */; };
 		A11C0DE12F0A0001000000A2 /* Accessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11C0DE12F0A0001000000A1 /* Accessibility.swift */; };
+		5A71A1002F0A000200000001 /* SpatialRaycastMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A71A1002F0A000100000001 /* SpatialRaycastMath.swift */; };
+		5A71A1002F0A000200000002 /* AudioRouteGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A71A1002F0A000100000002 /* AudioRouteGuard.swift */; };
+		5A71A1002F0A000200000003 /* SpatialLookManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A71A1002F0A000100000003 /* SpatialLookManager.swift */; };
+		7B71A1002F0B000100000002 /* FacingPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B71A1002F0B000100000001 /* FacingPlace.swift */; };
+		7B71A1002F0B000200000002 /* TravelGuideController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B71A1002F0B000200000001 /* TravelGuideController.swift */; };
+		7B71A1002F0B000300000002 /* TravelGuideGeminiLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B71A1002F0B000300000001 /* TravelGuideGeminiLive.swift */; };
+		7B71A1002F0B000400000002 /* TravelGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B71A1002F0B000400000001 /* TravelGuideView.swift */; };
+		7B71A1002F0B000500000002 /* SystemHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B71A1002F0B000500000001 /* SystemHomeView.swift */; };
+		7B71A1002F0B000600000002 /* VisionClawSystemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B71A1002F0B000600000001 /* VisionClawSystemView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -103,6 +113,15 @@
 		E6DA451A2E79A63100E3F688 /* MockDeviceKitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockDeviceKitView.swift; sourceTree = "<group>"; };
 		E6FD3BCD2EB4D53A00E7FE5D /* NonStreamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NonStreamView.swift; sourceTree = "<group>"; };
 		A11C0DE12F0A0001000000A1 /* Accessibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accessibility.swift; sourceTree = "<group>"; };
+		5A71A1002F0A000100000001 /* SpatialRaycastMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialRaycastMath.swift; sourceTree = "<group>"; };
+		5A71A1002F0A000100000002 /* AudioRouteGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRouteGuard.swift; sourceTree = "<group>"; };
+		5A71A1002F0A000100000003 /* SpatialLookManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialLookManager.swift; sourceTree = "<group>"; };
+		7B71A1002F0B000100000001 /* FacingPlace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FacingPlace.swift; sourceTree = "<group>"; };
+		7B71A1002F0B000200000001 /* TravelGuideController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelGuideController.swift; sourceTree = "<group>"; };
+		7B71A1002F0B000300000001 /* TravelGuideGeminiLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelGuideGeminiLive.swift; sourceTree = "<group>"; };
+		7B71A1002F0B000400000001 /* TravelGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelGuideView.swift; sourceTree = "<group>"; };
+		7B71A1002F0B000500000001 /* SystemHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemHomeView.swift; sourceTree = "<group>"; };
+		7B71A1002F0B000600000001 /* VisionClawSystemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionClawSystemView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -119,6 +138,7 @@
 				8FD96B952E6F0F7D00F56AB1 /* MWDATCore in Frameworks */,
 				8FD96B952E6F0F7D00F56AB2 /* MWDATCamera in Frameworks */,
 				AA10CAFE0000000000000001 /* LiveKit in Frameworks */,
+				AA10CAFE0000000000000011 /* LiveKitWebRTC in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -170,6 +190,8 @@
 				E6DA451B2E79A63100E3F688 /* MockDeviceKit */,
 				8FFD605E2E84A2F70035E446 /* DebugMenuView.swift */,
 				8FD96B722E6F0A9800F56AB1 /* HomeScreenView.swift */,
+				7B71A1002F0B000500000001 /* SystemHomeView.swift */,
+				7B71A1002F0B000600000001 /* VisionClawSystemView.swift */,
 				8FFD605F2E84A2F70035E446 /* MainAppView.swift */,
 				8FD96B742E6F0A9800F56AB1 /* PhotoPreviewView.swift */,
 				8FFD60532E849D0D0035E446 /* RegistrationView.swift */,
@@ -188,6 +210,8 @@
 				9DD6CAAE2F3C426600ED7098 /* Secrets.swift.example */,
 				9D3C69602F367CF700E641A5 /* iPhone */,
 				A1B2C3D42F0A000300000001 /* Gemini */,
+				5A71A1002F0A000300000001 /* Spatial */,
+				7B71A1002F0B000300000099 /* TravelGuide */,
 				8FD96B702E6F0A9800F56AB1 /* ViewModels */,
 				8FD96B762E6F0A9800F56AB1 /* Views */,
 				8FD96B772E6F0A9800F56AB1 /* Assets.xcassets */,
@@ -240,6 +264,16 @@
 			path = Gemini;
 			sourceTree = "<group>";
 		};
+		5A71A1002F0A000300000001 /* Spatial */ = {
+			isa = PBXGroup;
+			children = (
+				5A71A1002F0A000100000001 /* SpatialRaycastMath.swift */,
+				5A71A1002F0A000100000002 /* AudioRouteGuard.swift */,
+				5A71A1002F0A000100000003 /* SpatialLookManager.swift */,
+			);
+			path = Spatial;
+			sourceTree = "<group>";
+		};
 		E6DA451B2E79A63100E3F688 /* MockDeviceKit */ = {
 			isa = PBXGroup;
 			children = (
@@ -248,6 +282,17 @@
 				E66D30232E7DA71900470B48 /* MockDeviceKitButton.swift */,
 			);
 			path = MockDeviceKit;
+			sourceTree = "<group>";
+		};
+		7B71A1002F0B000300000099 /* TravelGuide */ = {
+			isa = PBXGroup;
+			children = (
+				7B71A1002F0B000100000001 /* FacingPlace.swift */,
+				7B71A1002F0B000200000001 /* TravelGuideController.swift */,
+				7B71A1002F0B000300000001 /* TravelGuideGeminiLive.swift */,
+				7B71A1002F0B000400000001 /* TravelGuideView.swift */,
+			);
+			path = TravelGuide;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -327,6 +372,7 @@
 			packageReferences = (
 				95F7F3332DEF0D91006D1C1A /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */,
 				AA10CAFE0000000000000003 /* XCRemoteSwiftPackageReference "client-sdk-swift" */,
+				AA10CAFE0000000000000013 /* XCRemoteSwiftPackageReference "webrtc-xcframework" */,
 			);
 			productRefGroup = 7A7A7A7A7A7A7A7A7A7A7A7A /* Products */;
 			projectDirPath = "";
@@ -391,6 +437,15 @@
 				9DD894C42F4047630090B9C4 /* ConnectedAppsView.swift in Sources */,
 				9DD894C22F4047630090B9C2 /* RecentTasksView.swift in Sources */,
 				A11C0DE12F0A0001000000A2 /* Accessibility.swift in Sources */,
+				5A71A1002F0A000200000001 /* SpatialRaycastMath.swift in Sources */,
+				5A71A1002F0A000200000002 /* AudioRouteGuard.swift in Sources */,
+				7B71A1002F0B000100000002 /* FacingPlace.swift in Sources */,
+				7B71A1002F0B000200000002 /* TravelGuideController.swift in Sources */,
+				7B71A1002F0B000300000002 /* TravelGuideGeminiLive.swift in Sources */,
+				7B71A1002F0B000400000002 /* TravelGuideView.swift in Sources */,
+				7B71A1002F0B000500000002 /* SystemHomeView.swift in Sources */,
+				7B71A1002F0B000600000002 /* VisionClawSystemView.swift in Sources */,
+				5A71A1002F0A000200000003 /* SpatialLookManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -433,7 +488,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.xiaoanliu.VisionClaw;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nickarchuleta.visionclaw;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_VERSION = 5.0;
@@ -461,7 +516,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.xiaoanliu.VisionClaw;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nickarchuleta.visionclaw;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_VERSION = 5.0;
@@ -691,6 +746,15 @@
 				minimumVersion = 2.0.0;
 			};
 		};
+		AA10CAFE0000000000000013 /* XCRemoteSwiftPackageReference "webrtc-xcframework" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/livekit/webrtc-xcframework";
+			requirement = {
+				kind = versionRange;
+				maximumVersion = 200.0.0;
+				minimumVersion = 125.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -708,6 +772,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AA10CAFE0000000000000003 /* XCRemoteSwiftPackageReference "client-sdk-swift" */;
 			productName = LiveKit;
+		};
+		AA10CAFE0000000000000012 /* LiveKitWebRTC */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA10CAFE0000000000000013 /* XCRemoteSwiftPackageReference "webrtc-xcframework" */;
+			productName = LiveKitWebRTC;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
