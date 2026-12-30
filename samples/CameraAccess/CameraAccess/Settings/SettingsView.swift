@@ -49,7 +49,7 @@ struct SettingsView: View {
   // Applies immediately rather than on Save: the root view observes the same
   // key and swaps the capture pipeline live.
   @AppStorage(CaptureSource.defaultsKey) private var captureSourceRaw = CaptureSource.iPhoneCamera.rawValue
-  @AppStorage(IntelligenceEngine.defaultsKey) private var intelligenceRaw = IntelligenceEngine.openai.rawValue
+  @AppStorage(IntelligenceEngine.defaultsKey) private var intelligenceRaw = IntelligenceEngine.gptLive.rawValue
   @AppStorage(SettingsManager.showCaptionsKey) private var showCaptions = true
   @AppStorage(SettingsManager.assistiveModeKey) private var assistiveMode = false
 
@@ -67,9 +67,12 @@ struct SettingsView: View {
           .pickerStyle(.segmented)
         }
 
-        Section(header: Text("Intelligence"), footer: Text(intelligenceRaw == IntelligenceEngine.openai.rawValue
-          ? "OpenAI gpt-realtime. Applies to the next call."
-          : "Google Gemini Live. Applies to the next call.")) {
+        Section(header: Text("Intelligence"), footer: Text(
+          intelligenceRaw == IntelligenceEngine.gptLive.rawValue
+            ? "OpenAI GPT-Live-1.2 over direct WebRTC ($0.07/min video, $0.05/min audio, $0.02/min standby; 10-min hard cap & idle video off). Applies to the next call."
+            : intelligenceRaw == IntelligenceEngine.openai.rawValue
+              ? "OpenAI gpt-realtime via LiveKit worker. Applies to the next call."
+              : "Google Gemini 3.8 Live via LiveKit worker (default). Applies to the next call.")) {
           Picker("Model", selection: $intelligenceRaw) {
             ForEach(IntelligenceEngine.allCases, id: \.rawValue) { engine in
               Text(engine.label).tag(engine.rawValue)

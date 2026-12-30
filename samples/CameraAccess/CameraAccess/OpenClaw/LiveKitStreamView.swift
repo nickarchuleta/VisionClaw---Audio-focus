@@ -188,7 +188,7 @@ struct LiveKitStreamView: View {
         .transition(.opacity)
       }
 
-      VStack {
+      VStack(spacing: 10) {
         HStack {
           captureSourceToggle
           Spacer()

@@ -12,18 +12,20 @@ enum AgentBackend: String, CaseIterable {
 
 /// Which realtime model answers. The choice travels to the agent worker as
 /// room-token metadata; the phone never talks to either provider directly.
-// OpenAI is the default engine. The picker renders allCases in declaration
-// order, so listing it first also makes it the left-hand segment.
+// Gemini Live is the default engine (proves the Ray-Ban link first via local live-server + LiveKit).
+// GPT-Live-1.2 connects directly over WebRTC with hard time cap + idle video shutoff.
 enum IntelligenceEngine: String, CaseIterable {
-  case openai = "openai"
+  case gptLive = "gpt-live"
   case gemini = "gemini"
+  case openai = "openai"
 
   static let defaultsKey = "intelligenceEngine"
 
   var label: String {
     switch self {
-    case .openai: return "OpenAI"
     case .gemini: return "Gemini"
+    case .gptLive: return "GPT-Live"
+    case .openai: return "OpenAI"
     }
   }
 }
@@ -113,10 +115,30 @@ final class SettingsManager {
   var intelligenceEngine: IntelligenceEngine {
     get {
       guard let raw = defaults.string(forKey: IntelligenceEngine.defaultsKey),
-            let engine = IntelligenceEngine(rawValue: raw) else { return .openai }
+            let engine = IntelligenceEngine(rawValue: raw) else { return .gptLive }
       return engine
     }
     set { defaults.set(newValue.rawValue, forKey: IntelligenceEngine.defaultsKey) }
+  }
+
+  /// Hard session time cap for GPT-Live-1.2 calls (seconds, default 600 = 10 min).
+  static let gptLiveMaxSessionSecondsKey = "gptLiveMaxSessionSeconds"
+  var gptLiveMaxSessionSeconds: Int {
+    get {
+      let stored = defaults.integer(forKey: Self.gptLiveMaxSessionSecondsKey)
+      return stored >= 30 ? stored : 600
+    }
+    set { defaults.set(max(30, newValue), forKey: Self.gptLiveMaxSessionSecondsKey) }
+  }
+
+  /// Idle video shutoff timeout for GPT-Live-1.2 calls (seconds, default 30s).
+  static let gptLiveIdleVideoOffSecondsKey = "gptLiveIdleVideoOffSeconds"
+  var gptLiveIdleVideoOffSeconds: Int {
+    get {
+      let stored = defaults.integer(forKey: Self.gptLiveIdleVideoOffSecondsKey)
+      return stored >= 5 ? stored : 30
+    }
+    set { defaults.set(max(5, min(60, newValue)), forKey: Self.gptLiveIdleVideoOffSecondsKey) }
   }
 
   var captureSource: CaptureSource {
@@ -140,6 +162,7 @@ final class SettingsManager {
     get { defaults.bool(forKey: Self.assistiveModeKey) }
     set { defaults.set(newValue, forKey: Self.assistiveModeKey) }
   }
+
 
   var showCaptions: Bool {
     get { defaults.object(forKey: Self.showCaptionsKey) as? Bool ?? true }
