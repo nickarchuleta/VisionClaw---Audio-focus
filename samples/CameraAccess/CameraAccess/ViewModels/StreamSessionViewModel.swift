@@ -65,6 +65,8 @@ class StreamSessionViewModel: ObservableObject {
   // Photo capture properties
   @Published var capturedPhoto: UIImage?
   @Published var showPhotoPreview: Bool = false
+  private var assistantPhotoContinuation: CheckedContinuation<Data?, Never>?
+  private var assistantPhotoTimeoutTask: Task<Void, Never>?
 
   // DAT 0.9 splits the old StreamSession into a DeviceSession (the connection to
   // the glasses) and a Camera whose `stream` carries the video. Both are nil when
@@ -399,6 +401,14 @@ class StreamSessionViewModel: ObservableObject {
     photoDataListenerToken = stream.photoDataPublisher.listen { [weak self] photoData in
       Task { @MainActor [weak self] in
         guard let self else { return }
+        if let continuation = self.assistantPhotoContinuation {
+          self.assistantPhotoContinuation = nil
+          self.assistantPhotoTimeoutTask?.cancel()
+          self.assistantPhotoTimeoutTask = nil
+          NSLog("[Photo] captured on-demand assistant JPEG (%d KB)", photoData.data.count / 1024)
+          continuation.resume(returning: photoData.data)
+          return
+        }
         guard let uiImage = UIImage(data: photoData.data) else { return }
         // Photos travel a separate path from the video stream (the SDK pauses
         // streaming during capture so the still gets the whole link), so they
@@ -554,6 +564,33 @@ class StreamSessionViewModel: ObservableObject {
 
   func capturePhoto() {
     _ = camera?.stream.capturePhoto(format: .jpeg)
+  }
+
+  /// Captures a single JPEG still from the Meta Ray-Bans for the assistant
+  /// without opening the user-facing photo preview sheet. Returns nil if the
+  /// glasses camera is unavailable or times out (~8s).
+  func capturePhotoForAssistant(timeoutSeconds: Double = 8.0) async -> Data? {
+    guard let stream = camera?.stream else { return nil }
+    // Cancel any stale in-flight request before starting a new one.
+    if let previous = assistantPhotoContinuation {
+      assistantPhotoContinuation = nil
+      assistantPhotoTimeoutTask?.cancel()
+      assistantPhotoTimeoutTask = nil
+      previous.resume(returning: nil)
+    }
+
+    return await withCheckedContinuation { continuation in
+      assistantPhotoContinuation = continuation
+      assistantPhotoTimeoutTask = Task { @MainActor [weak self] in
+        try? await Task.sleep(nanoseconds: UInt64(timeoutSeconds * 1_000_000_000))
+        guard let self, let pending = self.assistantPhotoContinuation else { return }
+        self.assistantPhotoContinuation = nil
+        self.assistantPhotoTimeoutTask = nil
+        NSLog("[Photo] assistant capture timed out after %.1fs", timeoutSeconds)
+        pending.resume(returning: nil)
+      }
+      _ = stream.capturePhoto(format: .jpeg)
+    }
   }
 
   func dismissPhotoPreview() {

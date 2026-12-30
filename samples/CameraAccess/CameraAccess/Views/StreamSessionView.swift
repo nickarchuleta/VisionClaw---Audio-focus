@@ -25,9 +25,13 @@ struct StreamSessionView: View {
   @StateObject private var viewModel: StreamSessionViewModel
   @StateObject private var liveKit = LiveKitSession()
   @AppStorage(CaptureSource.defaultsKey) private var captureSourceRaw = CaptureSource.iPhoneCamera.rawValue
-  @AppStorage(IntelligenceEngine.defaultsKey) private var intelligenceRaw = IntelligenceEngine.openai.rawValue
+  @AppStorage(IntelligenceEngine.defaultsKey) private var intelligenceRaw = IntelligenceEngine.gptLive.rawValue
   @AppStorage(SettingsManager.assistiveModeKey) private var assistiveMode = false
   @State private var glassesAutoStarted = false
+  /// True once the glasses stream has reached .streaming in this view, so an
+  /// initial .stopped before the stream starts does not hang up a call that
+  /// was opened early (mic before camera).
+  @State private var glassesStreamStarted = false
 
   private var captureSource: CaptureSource {
     CaptureSource(rawValue: captureSourceRaw) ?? .iPhoneCamera
@@ -74,6 +78,14 @@ struct StreamSessionView: View {
               guard !glassesAutoStarted else { return }
               glassesAutoStarted = true
               NSLog("[Stream] auto-start begin (waiting on glasses wake + BT handshake)")
+              // Meta guidance: bring up the two-way mic/audio route before the
+              // glasses camera stream, otherwise audio can fail silently.
+              // GPT-Live does not need a first frame to connect (its video
+              // sender starts empty), so start the call first. The LiveKit
+              // fallback keeps the old order (it waits for .streaming).
+              if SettingsManager.shared.intelligenceEngine == .gptLive, !liveKit.isActive {
+                await liveKit.start()
+              }
               await viewModel.handleStartStreaming()
               // Poll fast so the loop reacts the instant the stream is up, and
               // re-attempt the start every ~10s while the glasses are still waking
@@ -110,8 +122,9 @@ struct StreamSessionView: View {
       guard captureSource == .glasses else { return }
       Task {
         if status == .streaming {
-          await liveKit.start()
-        } else if status == .stopped, liveKit.isActive {
+          glassesStreamStarted = true
+          if !liveKit.isActive { await liveKit.start() }
+        } else if status == .stopped, liveKit.isActive, glassesStreamStarted {
           await liveKit.stop()
         }
       }
