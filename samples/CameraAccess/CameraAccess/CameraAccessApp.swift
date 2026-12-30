@@ -70,10 +70,8 @@ struct VisionRootView: View {
     Group {
       if needsAccessCode {
         AccessCodeView(onUnlocked: { needsAccessCode = false })
-      } else if let wearables {
-        GlassesCapableRootView(wearables: wearables)
       } else {
-        StreamSessionView(wearables: nil, wearablesVM: nil)
+        TwoSystemsRootView(wearables: wearables)
       }
     }
     // Meta AI redirects back here to complete glasses registration. Handle the

@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import Foundation
 import LiveKit
 import SwiftUI
@@ -91,6 +92,9 @@ final class LiveKitSession: NSObject, ObservableObject {
   func dismissCard() {
     card = nil
   }
+
+  let audioRouteGuard = AudioRouteGuard()
+
   @Published private(set) var localVideoTrack: LocalVideoTrack?
   // The glasses track is created and rendered locally immediately, but its
   // publish to the agent is deferred until the first frame arrives (see start()).
@@ -172,7 +176,9 @@ final class LiveKitSession: NSObject, ObservableObject {
     guard frozenFrame == nil, let image = frameGrabber.latestImage() else { return }
     frozenFrame = image
     if state == .connected {
-      if let pub = room.localParticipant.localVideoTracks.first {
+      if usingGPTLive {
+        gptLiveClient.setVideoEnabled(false)
+      } else if let pub = room.localParticipant.localVideoTracks.first {
         try? await pub.mute()
       }
     }
@@ -182,7 +188,9 @@ final class LiveKitSession: NSObject, ObservableObject {
     guard frozenFrame != nil else { return }
     frozenFrame = nil
     if state == .connected {
-      if let pub = room.localParticipant.localVideoTracks.first {
+      if usingGPTLive {
+        gptLiveClient.setVideoEnabled(true)
+      } else if let pub = room.localParticipant.localVideoTracks.first {
         try? await pub.unmute()
       }
     }
@@ -257,6 +265,7 @@ final class LiveKitSession: NSObject, ObservableObject {
     var capturer: BufferCapturer?
     var sawFrame = false
     var lastFrameAt: CFAbsoluteTime = 0
+    var lastForwardedFrameAt: CFAbsoluteTime = 0
   }
 
   /// Flips on the first glasses frame; the call screen shows its waiting
@@ -282,14 +291,19 @@ final class LiveKitSession: NSObject, ObservableObject {
   private var startGeneration = 0
 
   private let glassesCapturerBox = GlassesCapturerBox()
+  private let gptLiveClient = GPTLiveWebRTCClient()
+  private var usingGPTLive = false
+  private var facingObserver: AnyCancellable?
 
   /// Glasses frames from the DAT decoder land here and flow into whichever
   /// buffer track is live (call or preview). Freeze works unchanged: muting
   /// the publication stops delivery to the room while the grabber holds the
   /// pinned frame.
   nonisolated func pushGlassesFrame(_ pixelBuffer: CVPixelBuffer) {
+    let now = CFAbsoluteTimeGetCurrent()
+    glassesCapturerBox.lastFrameAt = now
     glassesCapturerBox.capturer?.capture(pixelBuffer)
-    glassesCapturerBox.lastFrameAt = CFAbsoluteTimeGetCurrent()
+    gptLiveClient.pushVideoFrame(pixelBuffer)
     if !glassesCapturerBox.sawFrame {
       glassesCapturerBox.sawFrame = true
       Task { @MainActor in
@@ -335,6 +349,60 @@ final class LiveKitSession: NSObject, ObservableObject {
     // .defaultToSpeaker, so wired and Bluetooth headsets still take precedence.
     AudioManager.shared.isSpeakerOutputPreferred = !usingGlassesSource
 
+    if SettingsManager.shared.intelligenceEngine == .gptLive {
+      usingGPTLive = true
+      gptLiveClient.callbacks = GPTLiveWebRTCClient.Callbacks(
+        onStateChange: { [weak self] newState in
+          self?.state = newState
+        },
+        onAgentStatusChange: { [weak self] status in
+          self?.agentStatus = status
+        },
+        onCaption: { [weak self] text, isAgent in
+          self?.showCaption(text, isAgent: isAgent)
+        },
+        onSessionEnded: { [weak self] _ in
+          self?.usingGPTLive = false
+        }
+      )
+      do {
+        try await gptLiveClient.start(
+          serverBaseURL: GeminiConfig.agentBaseURL,
+          bearerToken: GeminiConfig.agentToken,
+          usingGlassesSource: usingGlassesSource,
+          maxSessionSeconds: SettingsManager.shared.gptLiveMaxSessionSeconds,
+          idleVideoOffSeconds: SettingsManager.shared.gptLiveIdleVideoOffSeconds,
+          facingContext: FacingPlaceStore.shared.current?.contextLine
+        )
+        startFacingUpdates()
+        guard generation == startGeneration else {
+          await gptLiveClient.stop()
+          usingGPTLive = false
+          state = .disconnected
+          await startPreview()
+          return
+        }
+        let diagSession = AVAudioSession.sharedInstance()
+        audioRouteGuard.refreshRoute(pinIfNeeded: true)
+        if !audioRouteGuard.shouldPreferAirPodsOverGlasses,
+           let hfp = diagSession.availableInputs?.first(where: { $0.portType == .bluetoothHFP }),
+           !diagSession.currentRoute.inputs.contains(where: { $0.portType == .bluetoothHFP }) {
+          try? diagSession.setPreferredInput(hfp)
+        }
+        if usingGlassesSource {
+          hasGlassesFrame = glassesCapturerBox.sawFrame
+        }
+      } catch {
+        usingGPTLive = false
+        state = .failed(error.localizedDescription)
+        agentStatus = .none
+        await startPreview()
+      }
+      return
+    }
+
+    usingGPTLive = false
+
     do {
       let ticket = try await fetchTicket()
       guard generation == startGeneration,
@@ -362,7 +430,11 @@ final class LiveKitSession: NSObject, ObservableObject {
       // the glasses. HFP is two-way, so the output follows the input -- Maya's
       // voice moves to the glasses too. Done once here as the call audio comes up
       // (not repeatedly), so it doesn't trip the route-change "deafness" loop.
-      if let hfp = diagSession.availableInputs?.first(where: { $0.portType == .bluetoothHFP }) {
+      audioRouteGuard.refreshRoute(pinIfNeeded: true)
+      if audioRouteGuard.shouldPreferAirPodsOverGlasses {
+        NSLog("[Audio] AirPods active (%@); keeping voice I/O on AirPods and Ray-Bans camera-only",
+              audioRouteGuard.routeState.shortLabel)
+      } else if let hfp = diagSession.availableInputs?.first(where: { $0.portType == .bluetoothHFP }) {
         if diagSession.currentRoute.inputs.contains(where: { $0.portType == .bluetoothHFP }) {
           // Already selected before the stream started, which is the order Meta
           // asks for. Re-selecting a live input here is exactly the mid-call
@@ -520,6 +592,19 @@ final class LiveKitSession: NSObject, ObservableObject {
     }
   }
 
+  /// Forwards Travel Guide's facing place to GPT-Live whenever it changes mid-call.
+  private func startFacingUpdates() {
+    facingObserver = FacingPlaceStore.shared.$current
+      .dropFirst()
+      .removeDuplicates()
+      .receive(on: DispatchQueue.main)
+      .sink { [weak self] place in
+        guard let self, self.usingGPTLive else { return }
+        self.gptLiveClient.sendFacingUpdate(
+          place?.contextLine ?? "Nick is not facing a known place right now.")
+      }
+  }
+
   /// Hangs up. `failure` ends the call in `.failed` instead of `.disconnected`,
   /// for a room that dropped under us rather than one the user left, so the
   /// screen, announcements and cues report a lost connection, not a hang-up.
@@ -529,7 +614,13 @@ final class LiveKitSession: NSObject, ObservableObject {
     // Invalidate any start() still waiting on the network so it cannot publish
     // into, or resurrect, the session we are tearing down here.
     startGeneration &+= 1
-    await room.disconnect()
+    if usingGPTLive {
+      facingObserver = nil
+      await gptLiveClient.stop(reason: failure)
+      usingGPTLive = false
+    } else {
+      await room.disconnect()
+    }
     localVideoTrack = nil
     pendingGlassesTrack = nil
     state = failure.map { .failed($0) } ?? .disconnected
@@ -544,6 +635,7 @@ final class LiveKitSession: NSObject, ObservableObject {
     glassesFrameMonitor = nil
     glassesCapturerBox.sawFrame = false
     glassesCapturerBox.lastFrameAt = 0
+    glassesCapturerBox.lastForwardedFrameAt = 0
     hasGlassesFrame = false
     glassesFrameStale = false
     videoEstablishing = false
@@ -645,6 +737,7 @@ final class LiveKitSession: NSObject, ObservableObject {
     let room: String
     let token: String
   }
+
 
   /// The gateway holds the LiveKit secret and mints a short-lived per-user
   /// room JWT. The engine choice (which realtime model answers) rides along
