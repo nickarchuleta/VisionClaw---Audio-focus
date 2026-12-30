@@ -368,18 +368,28 @@ GATEWAY_DEFERRAL_PREFIX = "[task started]"
 _relay_tasks: set[asyncio.Task] = set()
 
 
+def _gateway_token() -> str:
+    return (os.environ.get("GATEWAY_SERVICE_TOKEN") or os.environ.get("ACCESS_TOKEN") or "").strip()
+
+
+def _gateway_configured() -> bool:
+    return bool(os.environ.get("GATEWAY_URL", "").strip() and _gateway_token())
+
+
 def _gateway_headers(user_id: str) -> dict[str, str]:
     return {
-        "Authorization": f"Bearer {os.environ['GATEWAY_SERVICE_TOKEN']}",
+        "Authorization": f"Bearer {_gateway_token()}",
         "X-User-Id": user_id,
     }
 
 
 def _gateway_url() -> str:
-    return os.environ["GATEWAY_URL"].rstrip("/")
+    return os.environ.get("GATEWAY_URL", "").strip().rstrip("/")
 
 
 async def _gateway_execute(user_id: str, task: str, image_b64: str | None = None) -> str:
+    if not _gateway_configured():
+        return "The cloud action gateway is not configured in this local setup. Answer directly without delegating."
     payload: dict = {"messages": [{"role": "user", "content": task}]}
     if image_b64:
         payload["image"] = image_b64
@@ -390,6 +400,8 @@ async def _gateway_execute(user_id: str, task: str, image_b64: str | None = None
             json=payload,
             timeout=aiohttp.ClientTimeout(total=120),
         ) as resp:
+            if resp.status in (404, 501, 503):
+                return "The external action gateway is disabled in this local setup. Answer directly if you can."
             body = await resp.json()
     try:
         return body["choices"][0]["message"]["content"]
@@ -405,6 +417,8 @@ async def _park_result(user_id: str, task: str, result: str) -> None:
 
 
 async def _park_text(user_id: str, text: str) -> None:
+    if not _gateway_configured():
+        return
     try:
         async with aiohttp.ClientSession() as http:
             async with http.post(
@@ -423,6 +437,8 @@ async def _apps_needing_reconnect(user_id: str) -> list[str]:
     """Connected apps whose stored credential no longer works (Gmail's
     testing-mode refresh tokens expire every 7 days by policy). Only the user
     can fix it, from Settings, so this exists to say so once per call."""
+    if not _gateway_configured():
+        return []
     try:
         async with aiohttp.ClientSession() as http:
             async with http.get(
@@ -442,6 +458,8 @@ async def _apps_needing_reconnect(user_id: str) -> list[str]:
 
 
 async def _drain_pending(user_id: str) -> list[str]:
+    if not _gateway_configured():
+        return []
     try:
         async with aiohttp.ClientSession() as http:
             async with http.get(
@@ -545,6 +563,8 @@ async def _push_notes_card(ctx: RunContext[Userdata], tag: str | None, notes: li
 
 
 async def _notes_call(method: str, user_id: str, payload: dict | None = None, query: str = "") -> dict:
+    if not _gateway_configured():
+        return {"status": 503, "notes": []}
     async with aiohttp.ClientSession() as http:
         async with http.request(
             method,
@@ -620,6 +640,8 @@ async def delete_note(ctx: RunContext[Userdata], match: str, tag: str | None = N
 
 
 async def _gateway_browse_start(user_id: str, task: str) -> dict:
+    if not _gateway_configured():
+        return {"disabled": True}
     async with aiohttp.ClientSession() as http:
         async with http.post(
             f"{_gateway_url()}/browse/start",
@@ -627,7 +649,7 @@ async def _gateway_browse_start(user_id: str, task: str) -> dict:
             json={"task": task},
             timeout=aiohttp.ClientTimeout(total=30),
         ) as resp:
-            if resp.status == 503:
+            if resp.status in (404, 501, 503):
                 return {"disabled": True}
             resp.raise_for_status()
             return await resp.json()
@@ -954,7 +976,7 @@ def build_llm(engine: str):
                 ),
             )
     return google.beta.realtime.RealtimeModel(
-        model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash-native-audio-preview-12-2025"),
+        model=os.environ.get("GEMINI_MODEL", "gemini-3.8-live"),
         voice=os.environ.get("GEMINI_VOICE", "Puck"),
         # Off unless asked: these feed the lk.transcription text streams that
         # drive the clients' live captions.
@@ -1094,6 +1116,18 @@ def _watch_video(ctx: JobContext, holder: FrameHolder, tracer: "Tracer",
                 start_reader(pub.track)
 
     return observed
+
+
+def _jpeg_to_video_frame(jpeg: bytes) -> rtc.VideoFrame:
+    """Decode a JPEG still into an RGBA rtc.VideoFrame for realtime push_video."""
+    img = Image.open(io.BytesIO(jpeg)).convert("RGBA")
+    img.thumbnail((1280, 1280))
+    return rtc.VideoFrame(
+        width=img.width,
+        height=img.height,
+        type=rtc.VideoBufferType.RGBA,
+        data=img.tobytes(),
+    )
 
 
 async def entrypoint(ctx: JobContext):
@@ -1243,11 +1277,12 @@ async def entrypoint(ctx: JobContext):
             interrupted=bool(getattr(item, "interrupted", False)),
         )
 
-    await session.start(
-        agent=Agent(
+    agent_ref = Agent(
             instructions=INSTRUCTIONS + (ASSISTIVE_INSTRUCTIONS if profile == "assistive" else ""),
             tools=[execute, browse, quick_search, show_card, save_note, recall_notes, delete_note],
-        ),
+        )
+    await session.start(
+        agent=agent_ref,
         room=ctx.room,
         # Video is opt-in (RoomInputOptions.video_enabled defaults to False);
         # without this the model gets no frames and hallucinates a scene when
